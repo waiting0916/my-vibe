@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>It's OUR Vibe. — 信件</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Noto+Serif+SC:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      background: #f5f0e8;
+      overflow-x: hidden;
+    }
+
+    /* 入场遮罩 */
+    #curtain {
+      position: fixed; inset: 0;
+      background: #f5f0e8;
+      z-index: 200;
+      pointer-events: none;
+      animation: curtainFade 1.4s ease 0.1s forwards;
+    }
+    @keyframes curtainFade { to { opacity: 0; } }
+
+    /* 回首页 */
+    #back-btn {
+      position: fixed;
+      top: 3.5vh; left: 4vw;
+      z-index: 150;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: 0.78rem;
+      letter-spacing: 0.25em;
+      color: #9b8060;
+      cursor: pointer;
+      background: none; border: none; padding: 0;
+      opacity: 0;
+      transition: color 0.3s;
+      animation: fadeIn 1s ease 1.8s forwards;
+    }
+    #back-btn:hover { color: #3d2b1a; }
+    #back-btn::before { content: "← "; }
+    @keyframes fadeIn { to { opacity: 1; } }
+
+    /* 进度条 */
+    #progress-bar {
+      position: fixed;
+      bottom: 0; left: 0; height: 1px;
+      width: 0%;
+      background: linear-gradient(to right, transparent, #c4a882, transparent);
+      z-index: 100;
+    }
+
+    /* ── 左侧章节目录 ── */
+    #toc {
+      position: fixed;
+      left: 3.2vw;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6rem;
+      opacity: 0;
+      animation: fadeIn 1s ease 2s forwards;
+    }
+    .toc-item {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      color: #c4a882;
+      cursor: pointer;
+      background: none; border: none; padding: 0;
+      text-align: left;
+      transition: color 0.3s, letter-spacing 0.3s;
+      position: relative;
+    }
+    .toc-item::before {
+      content: '';
+      position: absolute;
+      left: -10px; top: 50%;
+      transform: translateY(-50%);
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: #7a4f2e;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .toc-item:hover { color: #7a4f2e; letter-spacing: 0.28em; }
+    .toc-item.active { color: #7a4f2e; letter-spacing: 0.28em; }
+    .toc-item.active::before { opacity: 1; }
+
+    /* ── BGM 区域 ── */
+    #music-area {
+      position: fixed;
+      top: 2.2vh;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 150;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+      animation: fadeIn 1s ease 2.2s forwards;
+      white-space: nowrap;
+    }
+    #music-tip {
+      font-family: "Noto Serif SC", serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      color: #b09a7a;
+      font-style: italic;
+      pointer-events: none;
+    }
+    #music-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      user-select: none;
+      background: none; border: none; padding: 0;
+    }
+    #music-btn span {
+      font-family: Georgia, serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.26em;
+      color: #9b8060;
+      text-transform: uppercase;
+      transition: color 0.3s;
+    }
+    #music-btn:hover span { color: #3d2b1a; }
+    .wave-bar {
+      width: 3px; border-radius: 2px; background: #9b8060;
+      animation: waveAnim 1.1s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(1) { height: 5px;  animation-delay: 0s; }
+    .wave-bar:nth-child(2) { height: 11px; animation-delay: 0.12s; }
+    .wave-bar:nth-child(3) { height: 7px;  animation-delay: 0.24s; }
+    .wave-bar:nth-child(4) { height: 13px; animation-delay: 0.36s; }
+    .wave-bar:nth-child(5) { height: 5px;  animation-delay: 0.48s; }
+    @keyframes waveAnim {
+      0%, 100% { transform: scaleY(0.4); opacity: 0.4; }
+      50%       { transform: scaleY(1.3); opacity: 1; }
+    }
+    .wave-paused .wave-bar { animation-play-state: paused; }
+
+    /* 暂停提示 */
+    #pause-hint {
+      position: fixed;
+      right: 3vw; bottom: 4vh;
+      z-index: 120;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: 0.65rem;
+      letter-spacing: 0.22em;
+      color: #c4a882;
+      opacity: 0;
+      transition: opacity 0.4s;
+      pointer-events: none;
+    }
+    #pause-hint.show { opacity: 1; }
+
+    /* ── 关键修复：
+       #scroll-track 是真实滚动占位，撑高 body
+       #stage 是 fixed 的 3D 舞台，不跟着页面滚动
+       JS 读 window.scrollY 后自己计算每句的视觉位置
+    ── */
+    #stage {
+      position: fixed;
+      inset: 0;
+      /* perspective 放在 fixed 容器上，焦点永远是视口中心，不受滚动影响 */
+      perspective: 2200px;
+      perspective-origin: 50% 50%;
+      pointer-events: none; /* 舞台本身不拦截鼠标 */
+      overflow: hidden;
+    }
+
+    /* 每一句：absolute 定位，由 JS 控制 top */
+    .line-wrap {
+      position: absolute;
+      left: 50%;
+      transform-origin: center center;
+      width: min(640px, 76vw);
+      /* 水平居中 */
+      margin-left: calc(min(640px, 76vw) / -2);
+      text-align: center;
+      will-change: transform, opacity;
+      opacity: 0;
+      /* pointer-events 还原，让文字区域可触发鼠标 */
+      pointer-events: auto;
+    }
+
+    /* 章节标记 —— 接近主标题大小 */
+    .chap {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(2rem, 4.5vw, 3.6rem);
+      color: #c4a882;
+      letter-spacing: 0.2em;
+      display: block;
+      margin-bottom: 0.4em;
+      line-height: 1.2;
+    }
+
+    /* 正文 */
+    .line-text {
+      font-family: "Noto Serif SC", "Source Han Serif SC", serif;
+      font-weight: 300;
+      font-size: clamp(0.9rem, 1.55vw, 1.08rem);
+      line-height: 1.85;
+      color: #3a2c1e;
+    }
+    .line-text.em  { font-style: italic; color: #5a3d25; }
+    .line-text.str { color: #3d2b1a; font-weight: 400; }
+    .line-text.sig {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+      color: #7a4f2e;
+      line-height: 1.85;
+    }
+
+    /* ── 右侧章节配图 ── */
+    #chap-img-wrap {
+      position: fixed;
+      right: 4vw;
+      top: 50%;
+      transform: translateY(-50%);
+      width: clamp(180px, 24vw, 320px);
+      z-index: 110;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #chap-img-wrap img {
+      width: 100%;
+      height: auto;
+      opacity: 0;
+      display: block;
+      filter: sepia(18%) brightness(0.97);
+    }
+
+    /* 鼠标悬停暂停区：只覆盖文字列 */
+    #hover-zone {
+      position: fixed;
+      left: 50%;
+      top: 0; bottom: 0;
+      width: min(640px, 76vw);
+      transform: translateX(-50%);
+      z-index: 90;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+
+<div id="curtain"></div>
+<button id="back-btn" onclick="goBack()">返回</button>
+
+<!-- BGM 按钮 -->
+<div id="music-area">
+  <button id="music-btn" onclick="toggleMusic()">
+    <div id="waveIcon" style="display:flex;gap:3px;align-items:center;">
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div><div class="wave-bar"></div>
+      <div class="wave-bar"></div>
+    </div>
+    <span id="music-label">达尔文 — 蔡健雅</span>
+  </button>
+  <span id="music-tip">（配合bgm食用更佳）</span>
+</div>
+
+<audio id="bgm" loop preload="auto">
+  <source src="darwin.mp3" type="audio/mpeg" />
+</audio>
+<div id="progress-bar"></div>
+<div id="pause-hint">已暂停</div>
+<nav id="toc"></nav>
+
+<!-- 右侧章节配图 -->
+<div id="chap-img-wrap">
+  <img id="chap-img" src="" alt="" />
+</div>
+
+<!-- 鼠标悬停暂停区（仅文字列宽度） -->
+<div id="hover-zone"></div>
+
+<!-- fixed 3D 舞台 -->
+<div id="stage"></div>
+
+<!-- 真实滚动占位（JS 动态设置高度） -->
+<div id="scroll-track"></div>
+
+<script>
+// ─── 文本数据 ─────────────────────────────────
+const LINES = [
+  { chap: '01', text: '高三毕业那年的夏天，我创作了一段视频。' },
+  { text: '那时候抖音刚刚出现，各种酷炫转场铺天盖地。' },
+  { text: '我不知道从哪儿来的冲动，带上一台手机和一台稳定器去学校采风，<br>拍完又自己研究起了Premiere剪辑，没有人教，自己上网扒教程。' },
+  { text: '当时也掌握不好快捷键，用笨重的鼠标一遍遍拖动时间轴、打关键帧、调整画面。' },
+  { text: '从下午坐到深夜，浑然不觉。' },
+  { text: '甚至垃圾电脑三不五时就卡崩，不得不点开缓存文件，从断点开始重做，也没放弃。' },
+  { text: '片段一点一点拼在一起，转场踩上音乐的鼓点。' },
+  { text: '结尾伴随着音乐从高潮戛然而止，画面切入黑幕，<br>半秒后，阳光斑驳的桌面上，书页被风安静地吹起。' },
+  { text: '视频结束，我按下右键保存，心里是快要溢出的充实。' },
+  { text: '当时没听过「心流」这种高级词汇，无法用言语去形容，<br>只是觉得，这种纯粹的创造的快乐，大概就是青春。', cls: 'em' },
+
+  { chap: '02', text: '后来工作了。' },
+  { text: '创造变成了另一件事。想法要先对齐，再写个MRD，写完MRD写PRD，写完PRD再排期，排期完等资源。' },
+  { text: '我学会了把想法翻译成需求文档，学会了用别人能听懂的语言描述方案，<br>学会了包装和美化，也学会了折中和妥协，学会了在一个又一个审批节点之间保持耐心。' },
+  { text: '日复一日，项目上线了，数据涨了，很开心。' },
+  { text: '只是那种心流的感觉，好像是年轻时候才有的东西，越来越像一个遥远的记忆。' },
+  { text: '我甚至时而觉得，那只是18岁的特权——因为年轻，因为没有负担，因为不需要对结果负责，所以才可以那样投入。<br>进入职场之后，专业分工是效率的代价，等待和对齐是协作的成本，这是正常的，也是应该的。' },
+  { text: '我接受了这件事，并且几乎一度忘记了那个深夜和剪辑软件死磕的自己。', cls: 'em' },
+
+  { chap: '03', text: '就这样一年又一年，已经变成职场老豆腐。' },
+  { text: '离开校园很久很久，但还是天天有"上课铃"，催命符一般把任务押来——术语叫DDL。' },
+  { text: 'AI的到来，似乎短期也没让人解放出来，<br>爆炸的信息、改不完的文档、学不完的知识、干不完的活儿。' },
+  { text: '但我隐隐觉得有什么被改变了，只是说不上来。' },
+  { text: '直到某天，我在赶着DDL写一个项目的网页Demo。' },
+  { text: '我照常丢给CatDesk文档和Gemini改好的PRD，很快，"叮"的一声，它提示我做好了。' },
+  { text: '就像小时候写作文"假如我有一个机器猫"，就在口袋真的掏出东西了。' },
+  { text: 'Agent能搓任何东西这件事已不新鲜。' },
+  { text: '但突然，我就是很想让这个Demo变成更理想的样子。<br>就像当年剪辑视频一样，那个最终画面，在我脑海里涌现了。', cls: 'em' },
+  { text: '想改颜色，改了；想换文案，换了；想加一个新模块，加了；<br>想推翻刚才的交互逻辑重来，推了……' },
+  { text: '我几乎一点一点地在打磨这个"作品"，不同的是，<br>面前的是Agent，我说一句话它接上，描述一种感觉，它给我方向，往前走，它跟着走。' },
+  { text: '不需要教程，不需要快捷键；也没有排期，没有折中和妥协。' },
+  { text: '做着做着，时间不见了。' },
+  { text: '抬起头，已经深夜，愣了一下。' },
+
+  { chap: '04', text: '4月的某一天，SBTI爆火。' },
+  { text: '我出差落地深圳，打开手机的刹那，朋友圈刷屏伴随着机舱外的热气扑面而来。' },
+  { text: 'WOC!、HHHH、DEAD、MONK……' },
+  { text: '通过相对"朴素"的界面，很快就能识别出这也是一个AI coding的作品。' },
+  { text: '我点开了创作者的主页，不出意外，是一个"抽象"博主。<br>为了劝朋友戒酒，手搓了这个测试游戏。' },
+  { text: '职业病驱使我萌生的第一反应是：这是数据多么优秀的增长案例！', cls: 'em' },
+  { text: '但我猜，SBTI的作者在创造它的时候，一定没太想过这件事。<br>当然，如果没有AI coding，这个作品可能也很难诞生。' },
+
+  { chap: '05', text: '那天深夜，程序运行完，我关掉了电脑。' },
+  { text: '楼下很安静，路灯一盏一盏地照着空街。<br>深圳的行道树是榕树，特别高，路灯的光束和枝桠交错在一起，虽然是深夜，似乎也有着旺盛的生命力。' },
+  { text: '我忽然想，也许「心流」从来都不是年轻人的特权，也不是天才的专利。', cls: 'em' },
+  { text: '18岁的时候，我和一段视频之间，只隔着一个剪辑软件。' },
+  { text: '工作以后，我和我想做的东西之间，隔着太多太多。<br>而现在，那些东西正在被一点一点拿开。' },
+  { text: '不是说协作不再需要，也不是说文档会消失。' },
+  { text: '而是说，创作者终于又有机会，从一个"Vibe"出发，一路走到一个"作品"——<br>中间不必再把自己翻译成别人。', cls: 'str' },
+  { text: '就像高三毕业那年的夏天，我对着Premiere的时间轴，<br>不需要向谁解释"我想让音乐停在这一帧，然后黑一下，再让阳光照进来"。' },
+  { text: '这大概是 AI 这一轮变革里，最让我觉得动容的事。', cls: 'em' },
+  { text: '它没有让我变得更强，它让我重新变回了十八岁那个，<br>坐在卡到崩溃的电脑前、不肯放弃的自己。' },
+  { text: 'End...', cls: 'em' },
+];
+
+const N = LINES.length;
+// 每句在"虚拟滚动轴"上的间距（px）
+const LINE_GAP = 90;
+// 章节首句前额外间距（制造章节间呼吸感）
+const CHAP_EXTRA_GAP = 200;
+// 计算每句的虚拟滚动位置（累加）
+const LINE_OFFSETS = [];
+let _offset = 0;
+LINES.forEach((line) => {
+  if (line.chap) _offset += CHAP_EXTRA_GAP;
+  LINE_OFFSETS.push(_offset);
+  _offset += LINE_GAP;
+});
+// 总虚拟高度
+const TOTAL_SCROLL = _offset + LINE_GAP;
+
+// ─── 构建舞台 DOM ──────────────────────────────
+const stage   = document.getElementById('stage');
+const tocNav  = document.getElementById('toc');
+const track   = document.getElementById('scroll-track');
+const els     = [];
+const chapEls = {};  // chapNum -> lineIndex
+const tocItems = {};
+
+// 设置滚动轨道高度：让页面可以滚动 TOTAL_SCROLL
+function setTrackHeight() {
+  track.style.height = (TOTAL_SCROLL + window.innerHeight) + 'px';
+}
+setTrackHeight();
+window.addEventListener('resize', setTrackHeight);
+
+LINES.forEach((line, i) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'line-wrap';
+
+  let html = '';
+  if (line.chap) {
+    html += `<span class="chap">${line.chap}</span>`;
+    chapEls[line.chap] = i;
+  }
+  html += `<p class="line-text${line.cls ? ' ' + line.cls : ''}">${line.text}</p>`;
+  wrap.innerHTML = html;
+  stage.appendChild(wrap);
+  els.push(wrap);
+});
+
+// ─── 生成目录 ──────────────────────────────────
+Object.keys(chapEls).forEach(num => {
+  const btn = document.createElement('button');
+  btn.className = 'toc-item';
+  btn.textContent = num;
+  btn.addEventListener('click', () => {
+    // 滚动到该章节句子对齐焦点的位置
+    const targetScroll = LINE_OFFSETS[chapEls[num]];
+    window.scrollTo({ top: targetScroll, behavior: 'smooth' });
+    // 短暂暂停，让平滑滚动完成
+    isPaused = true;
+    setTimeout(() => { isPaused = false; }, 1400);
+  });
+  tocNav.appendChild(btn);
+  tocItems[num] = btn;
+});
+
+// ─── 工具函数 ──────────────────────────────────
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function smoothstep(t) {
+  t = clamp(t, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+function seededAngle(i, scale) {
+  const jitter = 0.7 + ((i * 137 + 29) % 100) / 100 * 0.6;
+  return scale * jitter;
+}
+
+// ─── 核心渲染 ──────────────────────────────────
+// scrollY 对应虚拟轴偏移量，每句位置由 LINE_OFFSETS[i] 决定
+function render() {
+  const vh = window.innerHeight;
+  const scrollY   = window.scrollY;
+  const focalY = vh * 0.5;
+  const maxDist = vh * 0.65;               // 超出此距离完全扭曲透明
+
+  let lastPassedChap = null;
+  let chapImgDriven = false;  // 本帧是否有章节图被驱动
+
+  els.forEach((el, i) => {
+    // 该句在视口中的 Y 中心
+    const visualY = LINE_OFFSETS[i] - scrollY + focalY;
+    const dist    = visualY - focalY;      // 负=上方, 正=下方
+    const absDist = Math.abs(dist);
+
+    // 超出可见范围直接隐藏，跳过计算
+    if (absDist > maxDist * 1.1) {
+      el.style.opacity = '0';
+      el.style.top = (visualY - el.offsetHeight * 0.5) + 'px';
+      return;
+    }
+
+    const t  = clamp(absDist / maxDist, 0, 1);
+    const st = smoothstep(t);
+
+    const sign = dist < 0 ? -1 : 1;
+    const jx = seededAngle(i,      1);
+    const jy = seededAngle(i + 7,  1);
+    const jz = seededAngle(i + 13, 1);
+
+    const rx =  sign * st * 52 * jx;
+    const ry = -sign * st * 38 * jy;
+    const rz =  sign * st * 16 * jz;
+    const tz = -st * st * 460;
+    const sc =  1 - st * 0.34;
+    const opacity = 1 - smoothstep(
+      clamp((absDist - maxDist * 0.28) / (maxDist * 0.72), 0, 1)
+    );
+
+    // 用 top 定位，transform 只做 3D 变换（不含 translateY，避免叠加混乱）
+    el.style.top     = (visualY - el.offsetHeight * 0.5) + 'px';
+    el.style.opacity = Math.max(0, opacity);
+    el.style.transform =
+      `translateZ(${tz}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`;
+
+    // 目录高亮
+    if (LINES[i].chap && dist <= 10) {
+      lastPassedChap = LINES[i].chap;
+    }
+
+    // 章节标号在焦点附近时驱动配图
+    if (LINES[i].chap) {
+      const SHOW_RANGE = vh * 0.22;  // 只在焦点很近处显示
+      if (absDist < SHOW_RANGE) {
+        showChapImg(LINES[i].chap);
+        chapImgDriven = true;
+      }
+    }
+  });
+
+  clearChapImgIfNeeded(chapImgDriven);
+
+  // 更新目录高亮（找到最后一个 offset <= scrollY 的章节）
+  let activeChap = null;
+  Object.keys(chapEls).forEach(num => {
+    if (LINE_OFFSETS[chapEls[num]] <= scrollY + LINE_GAP * 0.5) activeChap = num;
+  });
+  Object.keys(tocItems).forEach(num => {
+    tocItems[num].classList.toggle('active', num === activeChap);
+  });
+
+  // 进度条
+  const maxScroll = TOTAL_SCROLL;
+  document.getElementById('progress-bar').style.width =
+    clamp(scrollY / maxScroll * 100, 0, 100).toFixed(1) + '%';
+}
+
+
+// ─── 章节配图 ──────────────────────────────────
+const CHAP_IMGS = {
+  '01': '01-书页翻动.png',
+  '02': '02-上班.png',
+  '03': '03-职场老豆腐.png',
+  '04': '04-落地深圳.png',
+  '05': '05-榕树街道.png',
+};
+const chapImgEl = document.getElementById('chap-img');
+let loadedChap = null;
+let chapImgVisible = false;
+
+function showChapImg(chap) {
+  if (loadedChap !== chap) {
+    // 换图：先隐藏，加载新图后渐显
+    loadedChap = chap;
+    chapImgVisible = false;
+    chapImgEl.style.transition = 'opacity 0.35s ease';
+    chapImgEl.style.opacity = '0';
+    chapImgEl.src = CHAP_IMGS[chap];
+    const onReady = () => {
+      if (loadedChap !== chap) return;
+      chapImgEl.style.transition = 'opacity 0.35s ease';
+      chapImgEl.style.opacity = '0.82';
+      chapImgVisible = true;
+    };
+    chapImgEl.onload = onReady;
+    if (chapImgEl.complete && chapImgEl.naturalWidth) onReady();
+  } else if (!chapImgVisible) {
+    chapImgEl.style.transition = 'opacity 0.35s ease';
+    chapImgEl.style.opacity = '0.82';
+    chapImgVisible = true;
+  }
+}
+
+function clearChapImgIfNeeded(driven) {
+  if (!driven && chapImgVisible) {
+    chapImgEl.style.transition = 'opacity 0.35s ease';
+    chapImgEl.style.opacity = '0';
+    chapImgVisible = false;
+  }
+}
+
+// ─── 自动滚动 ──────────────────────────────────
+const SCROLL_SPEED = 38; // px/s
+let isPaused  = false;
+let isHovered = false;
+let lastTs    = null;
+let rafId     = null;
+
+function loop(ts) {
+  if (lastTs !== null && !isPaused && !isHovered) {
+    const dt = ts - lastTs;
+    const maxScroll = TOTAL_SCROLL;
+    if (window.scrollY < maxScroll) {
+      window.scrollBy(0, SCROLL_SPEED * dt / 1000);
+    }
+  }
+  lastTs = ts;
+  render();
+  rafId = requestAnimationFrame(loop);
+}
+
+// 鼠标悬停暂停区（仅文字列）
+const hoverZone = document.getElementById('hover-zone');
+const hint      = document.getElementById('pause-hint');
+hoverZone.addEventListener('mouseenter', () => {
+  isHovered = true;
+  hint.classList.add('show');
+});
+hoverZone.addEventListener('mouseleave', () => {
+  isHovered = false;
+  hint.classList.remove('show');
+});
+
+// 手动滚轮：暂停后恢复
+let wheelTimer = null;
+window.addEventListener('wheel', () => {
+  isPaused = true;
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(() => { isPaused = false; }, 1600);
+}, { passive: true });
+
+window.addEventListener('load', () => {
+  render();
+  setTimeout(() => {
+    rafId = requestAnimationFrame(loop);
+  }, 1800);
+});
+window.addEventListener('resize', render);
+
+// ─── BGM ──────────────────────────────────────
+const bgm      = document.getElementById('bgm');
+const waveIcon = document.getElementById('waveIcon');
+const musicLabel = document.getElementById('music-label');
+let bgmPlaying = false;
+
+function fadeInBgm() {
+  bgm.volume = 0; let v = 0;
+  const t = setInterval(() => {
+    v += 0.012; bgm.volume = Math.min(v, 0.72);
+    if (v >= 0.72) clearInterval(t);
+  }, 80);
+}
+function toggleMusic() {
+  if (bgm.paused) {
+    bgm.play(); bgmPlaying = true;
+    waveIcon.classList.remove('wave-paused');
+    musicLabel.textContent = '达尔文 — 蔡健雅';
+  } else {
+    bgm.pause(); bgmPlaying = false;
+    waveIcon.classList.add('wave-paused');
+    musicLabel.textContent = '已暂停';
+  }
+}
+// 默认不自动播放，由用户手动点击 BGM 按钮触发
+waveIcon.classList.add('wave-paused');
+
+// ─── 返回 ──────────────────────────────────────
+function goBack() {
+  if (rafId) cancelAnimationFrame(rafId);
+  // BGM 渐出
+  if (!bgm.paused) {
+    let v = bgm.volume;
+    const t = setInterval(() => {
+      v -= 0.04;
+      if (v <= 0) { bgm.volume = 0; bgm.pause(); clearInterval(t); }
+      else bgm.volume = v;
+    }, 60);
+  }
+  const c = document.getElementById('curtain');
+  c.style.animation     = 'none';
+  c.style.opacity       = '1';
+  c.style.transition    = 'opacity 1.2s ease';
+  c.style.pointerEvents = 'all';
+  setTimeout(() => { window.location.href = 'index.html'; }, 1200);
+}
+</script>
+</body>
+</html>
